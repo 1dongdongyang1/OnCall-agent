@@ -1,0 +1,5 @@
+{"event":"parked","pid":10404,"id":7,"state":{"status":"sleeping","checkpoint":{"phase":"finish","eventId":"disk-high-1"},"signals":[{"signal":"spike.feedback","key":"reply"}]},"wake":{"active":false}}
+{"event":"force_stopped","pid":10404,"signal":"SIGKILL"}
+{"event":"reopened","pid":5276,"id":7,"state":{"status":"sleeping","checkpoint":{"phase":"finish","eventId":"disk-high-1"},"signals":[{"signal":"spike.feedback","key":"reply"}]},"wake":{"active":false}}
+{"event":"completed","id":7,"signal":"delivered","outcome":{"status":"completed","result":"disk-high-1: acknowledged"},"afterCompletion":"closed"}
+PASS signal-restart
