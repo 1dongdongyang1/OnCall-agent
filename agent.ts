@@ -37,12 +37,16 @@ function log(event: string, fields: Record<string, unknown> = {}) {
 }
 
 // Enabled only by the verifier. It kills the child externally while the operation is held here.
-async function crashWindow(point: string, fields: Record<string, unknown>) {
-  if (process.env.ONCALL_HOLD_AT !== point) return;
-  log('crash_window', { point, ...fields });
+async function waitForVerifier(point: string) {
   await new Promise<never>((_, reject) => {
     setTimeout(() => reject(new Error(`Verifier did not kill the process at ${point}`)), 30_000);
   });
+}
+
+async function crashWindow(point: string, fields: Record<string, unknown>) {
+  if (process.env.ONCALL_HOLD_AT !== point) return;
+  log('crash_window', { point, ...fields });
+  await waitForVerifier(point);
 }
 
 const fixture = join(data, 'fixture');
@@ -83,6 +87,8 @@ registry.install(defineExtension({ name: 'oncall-disk', tools: [inspectDisk] }))
 
 let request = 0;
 const observedFetch: typeof fetch = async (input, init) => {
+  // The admission test isolates the host mapping gap from network timing.
+  if (process.env.ONCALL_HOLD_AT === 'submission-before-link') await waitForVerifier('submission-before-link');
   const id = ++request;
   const payload = JSON.parse(String(init?.body)) as {
     messages: { content: { type: string; tool_use_id?: string }[] }[];
