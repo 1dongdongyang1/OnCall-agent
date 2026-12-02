@@ -1,0 +1,22 @@
+{
+  "name": "oncall-agent-spike",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env agent.ts",
+    "alert": "node --env-file-if-exists=.env scripts/alert.ts",
+    "verify": "node --env-file-if-exists=.env scripts/verify.ts",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@earendil-works/chord": "1.7.0",
+    "@earendil-works/pi-ai": "1.7.0",
+    "@earendil-works/pi-durable": "1.7.0",
+    "@earendil-works/pi-schema": "1.7.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24",
+    "typescript": "^6"
+  }
+}
