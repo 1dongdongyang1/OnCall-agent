@@ -1,0 +1,2833 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OnCall Agent · 值班排查控制台</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-subtle: #f8fafc;
+      --surface-muted: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --topbar-bg: #0f172a;
+      --topbar-border: #1e293b;
+      --topbar-text: #f8fafc;
+      --topbar-muted: #94a3b8;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --danger-border: #fecaca;
+      --warning: #d97706;
+      --warning-soft: #fffbeb;
+      --warning-border: #fde68a;
+      --orange: #ea580c;
+      --orange-soft: #fff7ed;
+      --orange-border: #fed7aa;
+      --success: #059669;
+      --success-soft: #ecfdf5;
+      --success-border: #a7f3d0;
+      --purple: #7c3aed;
+      --purple-soft: #f5f3ff;
+      --purple-border: #ddd6fe;
+      --gray-soft: #f1f5f9;
+      --gray-border: #cbd5e1;
+      --radius: 10px;
+      --radius-sm: 6px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 16px 40px rgba(15, 23, 42, 0.2);
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      --font-mono: ui-monospace, "Cascadia Code", "SFMono-Regular", Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+    }
+
+    /* Layout Shell */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Topbar */
+    .topbar {
+      background: var(--topbar-bg);
+      color: var(--topbar-text);
+      border-bottom: 1px solid var(--topbar-border);
+      padding: 10px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+      z-index: 20;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: linear-gradient(135deg, #2563eb, #0ea5e9);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.4);
+    }
+
+    .status-pills {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .meta-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #e2e8f0;
+      font-size: 12px;
+      font-family: var(--font-mono);
+      white-space: nowrap;
+    }
+
+    .meta-pill .label {
+      color: var(--topbar-muted);
+      font-family: var(--font-sans);
+    }
+
+    .sse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #94a3b8;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .sse-dot.connected { background: #10b981; box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25); }
+    .sse-dot.reconnecting { background: #f59e0b; animation: pulse 1.2s ease-in-out infinite; }
+    .sse-dot.disconnected { background: #ef4444; }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .sandbox-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 4px 8px;
+      border-radius: 8px;
+      flex-wrap: wrap;
+    }
+
+    .sandbox-label {
+      font-size: 12px;
+      color: var(--topbar-muted);
+      margin-right: 2px;
+      white-space: nowrap;
+    }
+
+    .topbar select,
+    .topbar input[type="text"] {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 12.5px;
+      outline: none;
+    }
+
+    .topbar select:focus,
+    .topbar input[type="text"]:focus {
+      border-color: #60a5fa;
+      box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.25);
+    }
+
+    .operator-box {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .operator-box label {
+      font-size: 12px;
+      color: var(--topbar-muted);
+      white-space: nowrap;
+    }
+
+    .operator-box input {
+      width: 112px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, opacity 0.15s, transform 0.08s;
+      white-space: nowrap;
+    }
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-sm { padding: 4px 9px; font-size: 12px; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger:hover:not(:disabled) { background: #b91c1c; }
+    .btn-warning { background: #d97706; color: #fff; }
+    .btn-warning:hover:not(:disabled) { background: #b45309; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover:not(:disabled) { background: #047857; }
+    .btn-ghost { background: transparent; color: var(--text-secondary); border-color: var(--border-strong); }
+    .btn-ghost:hover:not(:disabled) { background: var(--surface-muted); color: var(--text); }
+    .btn-dark { background: #1e293b; color: #f1f5f9; border-color: #334155; }
+    .btn-dark:hover:not(:disabled) { background: #334155; }
+
+    /* Workspace 2-column */
+    .workspace {
+      display: grid;
+      grid-template-columns: 370px minmax(0, 1fr);
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /* Left Pane */
+    .sidebar {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .sidebar-header {
+      padding: 12px 14px 10px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      flex-shrink: 0;
+    }
+
+    .sidebar-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .sidebar-title {
+      font-weight: 700;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .count-chip {
+      background: var(--surface-muted);
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+    }
+
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .filter-pill {
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--text-secondary);
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+
+    .filter-pill:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .filter-pill.active {
+      background: var(--topbar-bg);
+      color: #fff;
+      border-color: var(--topbar-bg);
+      font-weight: 600;
+    }
+
+    .incident-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: var(--surface-subtle);
+    }
+
+    .incident-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid transparent;
+      border-radius: var(--radius-sm);
+      padding: 11px 12px;
+      cursor: pointer;
+      transition: border-color 0.14s, box-shadow 0.14s, background 0.14s;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .incident-card:hover {
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow);
+    }
+
+    .incident-card.selected {
+      border-color: var(--primary);
+      border-left-color: var(--primary);
+      background: #f8fbff;
+      box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.18);
+    }
+
+    .incident-card.status-awaiting_handover {
+      border-left-color: var(--orange);
+    }
+    .incident-card.status-investigating {
+      border-left-color: var(--primary);
+    }
+    .incident-card.status-failed {
+      border-left-color: var(--danger);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+
+    .card-host {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .host-name {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--text);
+    }
+
+    .host-role {
+      font-size: 11px;
+      color: var(--text-muted);
+      background: var(--surface-muted);
+      padding: 1px 6px;
+      border-radius: 4px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text);
+      margin-bottom: 8px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .card-assignee {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Status & Severity Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+
+    .badge-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+      flex-shrink: 0;
+    }
+
+    .badge-investigating {
+      background: var(--primary-soft);
+      color: #1d4ed8;
+      border-color: #bfdbfe;
+    }
+    .badge-investigating .badge-dot {
+      animation: pulse 1.2s ease-in-out infinite;
+    }
+
+    .badge-awaiting_handover {
+      background: #fff1f2;
+      color: #c2410c;
+      border-color: #fdba74;
+      box-shadow: 0 0 0 1px rgba(234, 88, 12, 0.12);
+    }
+
+    .badge-diagnosed {
+      background: var(--success-soft);
+      color: #047857;
+      border-color: var(--success-border);
+    }
+
+    .badge-taken_over {
+      background: var(--purple-soft);
+      color: #6d28d9;
+      border-color: var(--purple-border);
+    }
+
+    .badge-closing {
+      background: var(--warning-soft);
+      color: #b45309;
+      border-color: var(--warning-border);
+    }
+    .badge-closing .badge-dot {
+      animation: pulse 1.2s ease-in-out infinite;
+    }
+
+    .badge-closed {
+      background: var(--gray-soft);
+      color: #475569;
+      border-color: var(--gray-border);
+    }
+
+    .badge-failed {
+      background: var(--danger-soft);
+      color: #b91c1c;
+      border-color: var(--danger-border);
+    }
+
+    .badge-pending-close {
+      background: var(--warning-soft);
+      color: #92400e;
+      border-color: var(--warning-border);
+    }
+
+    .sev-critical {
+      background: #fef2f2;
+      color: #dc2626;
+      border-color: #fecaca;
+    }
+    .sev-warning {
+      background: #fffbeb;
+      color: #b45309;
+      border-color: #fde68a;
+    }
+    .sev-info {
+      background: #eff6ff;
+      color: #1d4ed8;
+      border-color: #bfdbfe;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.75); }
+    }
+
+    /* Right Detail Pane */
+    .detail-pane {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      background: var(--bg);
+      position: relative;
+    }
+
+    .detail-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px 22px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .empty-state {
+      margin: auto;
+      text-align: center;
+      max-width: 420px;
+      padding: 36px 24px;
+      color: var(--text-muted);
+    }
+
+    .empty-state-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+      color: var(--text-secondary);
+      font-size: 20px;
+    }
+
+    .empty-state h3 {
+      margin: 0 0 6px;
+      color: var(--text);
+      font-size: 16px;
+    }
+
+    .empty-state p {
+      margin: 0;
+      font-size: 13px;
+    }
+
+    /* Cards in Detail Pane */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .panel-header {
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .panel-title {
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-body {
+      padding: 16px;
+    }
+
+    /* Incident Action Header */
+    .action-header-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .action-header-top > div:first-child {
+      flex: 1 1 280px !important;
+      min-width: 0;
+    }
+
+    .incident-heading {
+      margin: 0 0 8px;
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.35;
+      color: var(--text);
+      word-break: break-word;
+      overflow-wrap: anywhere;
+    }
+
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    .meta-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 2px 8px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text);
+      max-width: 100%;
+      overflow-wrap: anywhere;
+    }
+
+    .meta-chip .k {
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+    }
+
+    .action-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+
+    .timeline-strip {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .timeline-strip strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .banner {
+      margin-top: 12px;
+      padding: 10px 13px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      border: 1px solid transparent;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .banner-warning {
+      background: var(--warning-soft);
+      border-color: var(--warning-border);
+      color: #92400e;
+    }
+    .banner-orange {
+      background: var(--orange-soft);
+      border-color: var(--orange-border);
+      color: #9a3412;
+    }
+    .banner-danger {
+      background: var(--danger-soft);
+      border-color: var(--danger-border);
+      color: #991b1b;
+    }
+    .banner-success {
+      background: var(--success-soft);
+      border-color: var(--success-border);
+      color: #065f46;
+    }
+    .banner-neutral {
+      background: var(--surface-subtle);
+      border-color: var(--border);
+      color: var(--text-secondary);
+    }
+
+    /* Assessment Grid */
+    .assessment-summary-box {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+
+    .assessment-summary-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+
+    .category-tag {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+
+    .assessment-summary-text {
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .assessment-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .assessment-box {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      background: var(--surface);
+    }
+
+    .assessment-box.box-missing {
+      background: #fffbeb;
+      border-color: #fde68a;
+    }
+
+    .assessment-box h4 {
+      margin: 0 0 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .assessment-list {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 13px;
+      color: var(--text);
+    }
+
+    .assessment-list li {
+      margin-bottom: 5px;
+    }
+    .assessment-list li:last-child { margin-bottom: 0; }
+
+    .empty-inline {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    .ref-item {
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      border-radius: 6px;
+      padding: 8px 10px;
+      margin-bottom: 7px;
+      font-size: 12.5px;
+    }
+    .ref-item:last-child { margin-bottom: 0; }
+    .ref-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 3px;
+    }
+    .ref-link {
+      background: none;
+      border: none;
+      padding: 0;
+      color: var(--primary);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    /* Timeline Turns */
+    .turn-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .turn-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      overflow: hidden;
+    }
+
+    .turn-header {
+      padding: 9px 13px;
+      background: var(--surface-subtle);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+    }
+
+    .turn-header-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .turn-seq {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .turn-kind {
+      font-weight: 600;
+      padding: 1px 7px;
+      border-radius: 4px;
+      font-size: 11.5px;
+    }
+    .kind-initial { background: #e0f2fe; color: #0369a1; }
+    .kind-followup { background: #f3e8ff; color: #7e22ce; }
+    .kind-close_summary { background: #dcfce7; color: #15803d; }
+
+    .turn-body {
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .turn-prompt-box {
+      background: #f8fafc;
+      border-left: 3px solid #94a3b8;
+      padding: 8px 11px;
+      border-radius: 0 5px 5px 0;
+      font-size: 13px;
+      color: var(--text-secondary);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .turn-prompt-box.followup-prompt {
+      background: #f5f3ff;
+      border-left-color: var(--purple);
+      color: var(--text);
+    }
+
+    details.collapsible {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface-subtle);
+    }
+
+    details.collapsible > summary {
+      padding: 7px 11px;
+      cursor: pointer;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      user-select: none;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 4px 8px;
+    }
+    details.collapsible > summary > span:last-child {
+      overflow-wrap: anywhere;
+    }
+    details.collapsible > summary::-webkit-details-marker { display: none; }
+    details.collapsible > summary::before {
+      content: "▸";
+      display: inline-block;
+      margin-right: 6px;
+      transition: transform 0.15s;
+    }
+    details.collapsible[open] > summary::before {
+      transform: rotate(90deg);
+    }
+
+    .collapsible-content {
+      padding: 10px 12px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .tool-item {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      margin-bottom: 8px;
+      overflow: hidden;
+    }
+    .tool-item:last-child { margin-bottom: 0; }
+    .tool-item-head {
+      padding: 6px 10px;
+      background: var(--surface-subtle);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 4px 8px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+    .tool-item.is-error .tool-item-head {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+    .tool-item-body {
+      padding: 8px 10px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .tool-block-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      text-transform: uppercase;
+    }
+    pre.code-block {
+      margin: 0;
+      padding: 8px 10px;
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 5px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1.45;
+      overflow-x: auto;
+      max-height: 220px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    /* Rendered Markdown-lite Response */
+    .md-content {
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: var(--text);
+      word-break: break-word;
+    }
+    .md-content h1, .md-content h2, .md-content h3, .md-content h4 {
+      margin: 12px 0 6px;
+      font-weight: 700;
+      line-height: 1.35;
+    }
+    .md-content h1 { font-size: 16px; }
+    .md-content h2 { font-size: 15px; }
+    .md-content h3, .md-content h4 { font-size: 14px; }
+    .md-content p { margin: 0 0 8px; }
+    .md-content p:last-child { margin-bottom: 0; }
+    .md-content ul, .md-content ol { margin: 4px 0 8px; padding-left: 20px; }
+    .md-content li { margin-bottom: 3px; }
+    .md-content code {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      background: var(--surface-muted);
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: #0f172a;
+    }
+    .md-content pre {
+      margin: 8px 0;
+      padding: 10px 12px;
+      background: #0f172a;
+      color: #f8fafc;
+      border-radius: 6px;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+    .md-content pre code {
+      background: transparent;
+      color: inherit;
+      padding: 0;
+    }
+
+    /* Follow-up Composer (sticky bottom of detail pane) */
+    .composer-bar {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 12px 22px;
+      flex-shrink: 0;
+      box-shadow: 0 -2px 10px rgba(15, 23, 42, 0.04);
+    }
+
+    .composer-form {
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+    }
+
+    .composer-input-wrap {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .composer-hint {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 4px 12px;
+    }
+
+    .composer-hint > span:last-child {
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .composer-textarea {
+      width: 100%;
+      min-height: 44px;
+      max-height: 130px;
+      resize: vertical;
+      border: 1px solid var(--border-strong);
+      border-radius: 7px;
+      padding: 9px 12px;
+      outline: none;
+      line-height: 1.45;
+    }
+    .composer-textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+
+    .composer-notice {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 7px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-size: 13px;
+    }
+    .composer-notice.readonly {
+      background: #f1f5f9;
+      color: #475569;
+      font-weight: 500;
+    }
+
+    /* Knowledge Drawer */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      z-index: 40;
+      display: none;
+      justify-content: flex-end;
+    }
+    .drawer-backdrop.open { display: flex; }
+
+    .drawer {
+      width: min(640px, 95vw);
+      height: 100%;
+      background: var(--surface);
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .drawer-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .drawer-header h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .drawer-search {
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .drawer-search input,
+    .drawer-search select {
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 6px 10px;
+      background: var(--surface);
+      color: var(--text);
+      outline: none;
+      font-size: 13px;
+    }
+    .drawer-search input:focus,
+    .drawer-search select:focus {
+      border-color: var(--primary);
+    }
+    .drawer-search .search-q { flex: 1 1 200px; }
+
+    .drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 18px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: var(--bg);
+    }
+
+    .kb-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 13px 15px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .kb-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .kb-section {
+      margin-top: 8px;
+      font-size: 12.5px;
+    }
+    .kb-section-label {
+      font-weight: 700;
+      color: var(--text-secondary);
+      margin-bottom: 2px;
+    }
+    .kb-pre {
+      white-space: pre-line;
+      color: var(--text);
+    }
+    .kb-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 9px;
+    }
+    .kb-tag {
+      font-size: 11px;
+      font-family: var(--font-mono);
+      background: var(--surface-muted);
+      color: var(--text-secondary);
+      padding: 1px 7px;
+      border-radius: 4px;
+    }
+
+    /* Audit Events Table */
+    .events-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    .events-table th, .events-table td {
+      text-align: left;
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .events-table th {
+      color: var(--text-muted);
+      font-weight: 600;
+      background: var(--surface-subtle);
+    }
+
+    /* Toasts */
+    .toast-container {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 380px;
+    }
+
+    .toast {
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      box-shadow: var(--shadow-lg);
+      border-left: 4px solid #3b82f6;
+      animation: fadeInUp 0.18s ease-out;
+    }
+    .toast.success { border-left-color: #10b981; }
+    .toast.error { border-left-color: #ef4444; }
+    .toast.warning { border-left-color: #f59e0b; }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Responsive */
+    @media (max-width: 980px) {
+      html, body {
+        height: auto;
+        min-height: 100%;
+      }
+      .app-shell {
+        height: auto;
+        min-height: 100vh;
+        min-height: 100dvh;
+        overflow: visible;
+        overflow-x: clip;
+      }
+      .workspace {
+        display: flex;
+        flex-direction: column;
+        flex: 1 0 auto;
+        overflow: visible;
+      }
+      .sidebar {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        flex-shrink: 0;
+      }
+      .incident-list {
+        max-height: 200px;
+      }
+      .detail-pane {
+        flex: 1 0 auto;
+        min-width: 0;
+        overflow: visible;
+      }
+      .detail-scroll {
+        overflow: visible;
+        padding: 14px 16px 20px;
+      }
+      .composer-bar {
+        position: sticky;
+        bottom: 0;
+        z-index: 15;
+        padding: 10px 16px;
+      }
+      .assessment-grid,
+      .tool-item-body {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .topbar {
+        padding: 8px 12px;
+        gap: 6px;
+      }
+      .topbar-left {
+        width: 100%;
+        gap: 6px;
+      }
+      .brand {
+        font-size: 14px;
+        gap: 6px;
+      }
+      .brand-icon {
+        width: 22px;
+        height: 22px;
+        border-radius: 5px;
+      }
+      .status-pills {
+        width: 100%;
+        gap: 5px;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+      }
+      .status-pills::-webkit-scrollbar {
+        display: none;
+      }
+      .meta-pill {
+        padding: 2px 7px;
+        font-size: 11px;
+        gap: 4px;
+        flex-shrink: 0;
+      }
+      .topbar-right {
+        width: 100%;
+        gap: 6px;
+      }
+      .sandbox-bar {
+        width: 100%;
+        padding: 5px 7px;
+        gap: 5px;
+      }
+      .sandbox-label {
+        font-size: 11px;
+      }
+      .sandbox-bar select {
+        flex: 1 1 140px;
+        min-width: 0;
+        font-size: 12px;
+        padding: 3px 6px;
+      }
+      .sandbox-bar .btn-sm {
+        padding: 3px 7px;
+        font-size: 11.5px;
+        flex: 1 1 auto;
+      }
+      .operator-box {
+        flex: 1;
+        min-width: 0;
+        gap: 5px;
+      }
+      .operator-box label {
+        font-size: 11.5px;
+      }
+      .operator-box input {
+        flex: 1;
+        min-width: 72px;
+        width: auto;
+        padding: 3px 7px;
+        font-size: 12px;
+      }
+      .sidebar-header {
+        padding: 7px 12px;
+      }
+      .sidebar-title-row {
+        margin-bottom: 6px;
+      }
+      .sidebar-title {
+        font-size: 13.5px;
+      }
+      .filter-pills {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding-bottom: 1px;
+      }
+      .filter-pills::-webkit-scrollbar {
+        display: none;
+      }
+      .filter-pill {
+        flex-shrink: 0;
+        padding: 2px 8px;
+        font-size: 11.5px;
+      }
+      .incident-list {
+        padding: 7px 10px;
+        gap: 6px;
+        max-height: 148px;
+      }
+      .incident-card {
+        padding: 8px 10px;
+      }
+      .card-top {
+        margin-bottom: 3px;
+      }
+      .card-title {
+        font-size: 12.5px;
+        margin-bottom: 4px;
+        -webkit-line-clamp: 1;
+      }
+      .card-footer {
+        font-size: 11px;
+      }
+      .detail-scroll {
+        padding: 10px 12px 16px;
+        gap: 10px;
+      }
+      .panel-header {
+        padding: 10px 12px;
+        gap: 8px;
+      }
+      .panel-body {
+        padding: 12px;
+      }
+      .action-header-top {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+      }
+      .action-header-top > div:first-child {
+        flex: none !important;
+        width: 100%;
+      }
+      .incident-heading {
+        font-size: 16px;
+        line-height: 1.35;
+        margin-bottom: 6px;
+      }
+      .action-controls {
+        width: 100%;
+      }
+      .action-controls .btn {
+        width: 100%;
+        white-space: normal;
+        text-align: center;
+        padding: 6px 10px;
+        font-size: 12.5px;
+      }
+      .meta-row {
+        gap: 5px;
+      }
+      .meta-chip {
+        font-size: 11.5px;
+        padding: 2px 6px;
+      }
+      .timeline-strip {
+        margin-top: 8px;
+        padding-top: 8px;
+        gap: 5px 10px;
+        font-size: 11.5px;
+      }
+      .banner {
+        margin-top: 8px;
+        padding: 8px 10px;
+        font-size: 12.5px;
+        flex-wrap: wrap;
+      }
+      .turn-header {
+        padding: 8px 10px;
+        font-size: 12px;
+      }
+      .turn-body {
+        padding: 10px 12px;
+      }
+      .tool-item-head {
+        font-size: 11.5px;
+      }
+      .composer-bar {
+        padding: 7px 12px;
+      }
+      .composer-form {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: end;
+        gap: 5px 8px;
+      }
+      .composer-input-wrap {
+        display: contents;
+      }
+      .composer-hint {
+        grid-column: 1 / -1;
+        font-size: 11px;
+        line-height: 1.35;
+        gap: 2px 8px;
+      }
+      .composer-hint > span:last-child {
+        display: none;
+      }
+      .composer-textarea {
+        min-height: 38px;
+        height: 40px;
+        max-height: 96px;
+        padding: 7px 10px;
+        font-size: 13px;
+      }
+      .composer-form > .btn {
+        width: auto;
+        height: 40px;
+        padding: 0 12px;
+        font-size: 13px;
+      }
+      .composer-notice {
+        padding: 7px 10px;
+        font-size: 12px;
+      }
+      .drawer {
+        width: 100vw;
+      }
+      .drawer-header,
+      .drawer-search,
+      .drawer-body {
+        padding-left: 12px;
+        padding-right: 12px;
+      }
+      .drawer-search .search-q {
+        flex: 1 1 100%;
+      }
+      .drawer-search #kbAlertType {
+        flex: 1 1 120px;
+        width: auto !important;
+      }
+      .drawer-search #kbHostRole {
+        flex: 1 1 120px;
+      }
+      .toast-container {
+        left: 12px;
+        right: 12px;
+        bottom: 12px;
+        max-width: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Topbar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand">
+          <span class="brand-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+            </svg>
+          </span>
+          <span>OnCall Agent</span>
+        </div>
+        <div class="status-pills">
+          <span class="meta-pill" title="当前推理模型">
+            <span class="label">模型</span>
+            <span id="healthModel">加载中...</span>
+          </span>
+          <span class="meta-pill" title="主机只读执行器模式">
+            <span class="label">执行器</span>
+            <span id="healthExecutor">-</span>
+          </span>
+          <span class="meta-pill" id="sseStatusPill" title="SSE 实时事件流状态">
+            <span class="sse-dot" id="sseDot"></span>
+            <span id="sseText">SSE 连接中</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div class="sandbox-bar" id="sandboxBar">
+          <span class="sandbox-label">演练场景</span>
+          <select id="scenarioHost" aria-label="选择演练主机">
+            <option value="web-01">web-01 · 日志打满</option>
+            <option value="worker-02">worker-02 · 删除句柄</option>
+            <option value="db-03">db-03 · 权限受限</option>
+            <option value="cache-04">cache-04 · 短时自恢复</option>
+            <option value="web-02">web-02 · 同类复现</option>
+          </select>
+          <button type="button" class="btn btn-sm btn-danger" data-sandbox-action="fire" title="触发 firing 告警">触发告警</button>
+          <button type="button" class="btn btn-sm btn-warning" data-sandbox-action="mutate_recover" title="模拟主机现场自恢复">模拟自恢复</button>
+          <button type="button" class="btn btn-sm btn-success" data-sandbox-action="resolve" title="发送平台 resolved 事件">发送恢复</button>
+        </div>
+
+        <div class="operator-box">
+          <label for="operatorInput">值班员</label>
+          <input id="operatorInput" type="text" maxlength="40" placeholder="值班员姓名" autocomplete="off">
+        </div>
+
+        <button type="button" class="btn btn-sm btn-dark" id="openKnowledgeBtn">
+          历史经验库
+        </button>
+      </div>
+    </header>
+
+    <!-- Main 2-Column Workspace -->
+    <div class="workspace">
+      <!-- Left: Incident List -->
+      <aside class="sidebar">
+        <div class="sidebar-header">
+          <div class="sidebar-title-row">
+            <div class="sidebar-title">
+              <span>告警任务</span>
+              <span class="count-chip" id="incidentCount">0</span>
+            </div>
+            <button type="button" class="btn btn-sm btn-ghost" id="refreshListBtn" title="手动刷新列表">刷新</button>
+          </div>
+          <div class="filter-pills" id="statusFilterBar" role="tablist" aria-label="状态筛选">
+            <button type="button" class="filter-pill active" data-status="">全部</button>
+            <button type="button" class="filter-pill" data-status="investigating">排查中</button>
+            <button type="button" class="filter-pill" data-status="awaiting_handover">待接手</button>
+            <button type="button" class="filter-pill" data-status="diagnosed">已出报告</button>
+            <button type="button" class="filter-pill" data-status="taken_over">已接手</button>
+            <button type="button" class="filter-pill" data-status="closing">关单中</button>
+            <button type="button" class="filter-pill" data-status="closed">已关单</button>
+          </div>
+        </div>
+        <div class="incident-list" id="incidentList">
+          <div class="empty-state">
+            <p>正在加载告警列表...</p>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Right: Incident Detail & Collaboration -->
+      <main class="detail-pane">
+        <div class="detail-scroll" id="detailContent">
+          <div class="empty-state">
+            <div class="empty-state-icon">⚡</div>
+            <h3>选择一条告警开始值班排查</h3>
+            <p>从左侧列表选择告警任务查看结构化诊断报告与工具证据，或通过顶栏「演练场景」一键触发仿真告警。</p>
+          </div>
+        </div>
+        <div class="composer-bar" id="composerBar" style="display: none;"></div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Knowledge Base Slide-over Drawer -->
+  <div class="drawer-backdrop" id="knowledgeDrawer" aria-hidden="true">
+    <section class="drawer" role="dialog" aria-label="历史故障经验库">
+      <div class="drawer-header">
+        <h2>跨主机历史故障经验库</h2>
+        <button type="button" class="btn btn-sm btn-ghost" id="closeKnowledgeBtn">关闭 (Esc)</button>
+      </div>
+      <form class="drawer-search" id="knowledgeSearchForm">
+        <input class="search-q" id="kbQuery" type="text" placeholder="搜索根因、主机、文件路径、标签关键词...">
+        <input id="kbAlertType" type="text" placeholder="alertType (如 disk.high)" style="width: 150px;">
+        <select id="kbHostRole" aria-label="主机角色筛选">
+          <option value="">全部角色</option>
+          <option value="api-gateway">api-gateway</option>
+          <option value="batch-worker">batch-worker</option>
+          <option value="postgres-replica">postgres-replica</option>
+          <option value="redis-cache">redis-cache</option>
+        </select>
+        <button type="submit" class="btn btn-sm btn-primary">检索</button>
+        <button type="button" class="btn btn-sm btn-ghost" id="kbResetBtn">重置</button>
+      </form>
+      <div class="drawer-body" id="knowledgeList">
+        <div class="empty-state"><p>点击「检索」查看历史经验记录</p></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Toast Notifications -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const OPERATOR_STORAGE_KEY = 'oncall_agent.operator';
+      const DEFAULT_OPERATOR = '值班员A';
+
+      const STATUS_META = {
+        investigating: { label: '排查中', cls: 'badge-investigating', dot: true },
+        awaiting_handover: { label: '待接手', cls: 'badge-awaiting_handover', dot: true },
+        diagnosed: { label: '已出报告', cls: 'badge-diagnosed', dot: false },
+        taken_over: { label: '已接手', cls: 'badge-taken_over', dot: false },
+        closing: { label: '关单中', cls: 'badge-closing', dot: true },
+        closed: { label: '已关单', cls: 'badge-closed', dot: false },
+        failed: { label: '执行失败', cls: 'badge-failed', dot: false }
+      };
+
+      const TURN_KIND_META = {
+        initial: { label: '自动初查', cls: 'kind-initial' },
+        followup: { label: '人工追问', cls: 'kind-followup' },
+        close_summary: { label: '恢复总结', cls: 'kind-close_summary' }
+      };
+
+      const TURN_STATUS_META = {
+        queued: { label: '排队中', cls: 'badge-closed' },
+        running: { label: '执行中', cls: 'badge-investigating', dot: true },
+        done: { label: '已完成', cls: 'badge-diagnosed' },
+        cancelled: { label: '已取消', cls: 'badge-closed' },
+        failed: { label: '失败', cls: 'badge-failed' }
+      };
+
+      const state = {
+        operator: DEFAULT_OPERATOR,
+        health: null,
+        statusFilter: '',
+        incidents: [],
+        listSeq: 0,
+        knowledgeSeq: 0,
+        selectedId: null,
+        detail: null, // { incident, turns, events }
+        detailSeq: 0,
+        openDetails: new Set(), // preserve <details> open state by key across SSE refreshes
+        drafts: new Map(), // incidentId -> followup draft text
+        submittingFollowup: false,
+        submittingTakeover: false,
+        triggeringSandbox: false,
+        eventSource: null,
+        refreshTimer: null,
+        dirtyDetails: new Set()
+      };
+
+      // DOM refs
+      const el = {
+        healthModel: document.getElementById('healthModel'),
+        healthExecutor: document.getElementById('healthExecutor'),
+        sseDot: document.getElementById('sseDot'),
+        sseText: document.getElementById('sseText'),
+        sandboxBar: document.getElementById('sandboxBar'),
+        scenarioHost: document.getElementById('scenarioHost'),
+        operatorInput: document.getElementById('operatorInput'),
+        openKnowledgeBtn: document.getElementById('openKnowledgeBtn'),
+        closeKnowledgeBtn: document.getElementById('closeKnowledgeBtn'),
+        knowledgeDrawer: document.getElementById('knowledgeDrawer'),
+        knowledgeSearchForm: document.getElementById('knowledgeSearchForm'),
+        kbQuery: document.getElementById('kbQuery'),
+        kbAlertType: document.getElementById('kbAlertType'),
+        kbHostRole: document.getElementById('kbHostRole'),
+        kbResetBtn: document.getElementById('kbResetBtn'),
+        knowledgeList: document.getElementById('knowledgeList'),
+        incidentCount: document.getElementById('incidentCount'),
+        refreshListBtn: document.getElementById('refreshListBtn'),
+        statusFilterBar: document.getElementById('statusFilterBar'),
+        incidentList: document.getElementById('incidentList'),
+        detailContent: document.getElementById('detailContent'),
+        composerBar: document.getElementById('composerBar'),
+        toastContainer: document.getElementById('toastContainer')
+      };
+
+      // --- Utilities ---
+      function escapeHtml(value) {
+        return String(value ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function safeJsonParse(raw, fallback) {
+        if (!raw || typeof raw !== 'string') return fallback;
+        try {
+          return JSON.parse(raw);
+        } catch {
+          return fallback;
+        }
+      }
+
+      function isObject(value) {
+        return value !== null && typeof value === 'object' && !Array.isArray(value);
+      }
+
+      function formatTime(iso) {
+        if (!iso) return '-';
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return String(iso);
+        const pad = n => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+      }
+
+      function formatRelativeTime(iso) {
+        if (!iso) return '-';
+        const t = new Date(iso).getTime();
+        if (Number.isNaN(t)) return String(iso);
+        const diffSec = Math.floor((Date.now() - t) / 1000);
+        if (diffSec < 10) return '刚刚';
+        if (diffSec < 60) return `${diffSec} 秒前`;
+        const diffMin = Math.floor(diffSec / 60);
+        if (diffMin < 60) return `${diffMin} 分钟前`;
+        const diffHr = Math.floor(diffMin / 60);
+        if (diffHr < 24) return `${diffHr} 小时前`;
+        return formatTime(iso);
+      }
+
+      function renderMarkdownLite(rawText) {
+        if (!rawText) return '';
+        const text = String(rawText).replace(/\r\n/g, '\n');
+        // Extract fenced code blocks first
+        const codeBlocks = [];
+        const withPlaceholders = text.replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, (_, _lang, code) => {
+          const idx = codeBlocks.length;
+          codeBlocks.push(`<pre><code>${escapeHtml(code.replace(/\n$/, ''))}</code></pre>`);
+          return `\u0000CODEBLOCK_${idx}\u0000`;
+        });
+
+        const lines = withPlaceholders.split('\n');
+        const out = [];
+        let inUl = false;
+        let inOl = false;
+
+        function closeLists() {
+          if (inUl) { out.push('</ul>'); inUl = false; }
+          if (inOl) { out.push('</ol>'); inOl = false; }
+        }
+
+        function inlineFmt(str) {
+          let s = escapeHtml(str);
+          s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
+          s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+          return s;
+        }
+
+        for (const line of lines) {
+          const trimmed = line.trim();
+          const cbMatch = trimmed.match(/^\u0000CODEBLOCK_(\d+)\u0000$/);
+          if (cbMatch) {
+            closeLists();
+            out.push(codeBlocks[Number(cbMatch[1])]);
+            continue;
+          }
+          if (!trimmed) {
+            closeLists();
+            continue;
+          }
+          const hMatch = line.match(/^(#{1,4})\s+(.+)$/);
+          if (hMatch) {
+            closeLists();
+            const level = hMatch[1].length;
+            out.push(`<h${level}>${inlineFmt(hMatch[2])}</h${level}>`);
+            continue;
+          }
+          const ulMatch = line.match(/^\s*[-*]\s+(.+)$/);
+          if (ulMatch) {
+            if (inOl) { out.push('</ol>'); inOl = false; }
+            if (!inUl) { out.push('<ul>'); inUl = true; }
+            out.push(`<li>${inlineFmt(ulMatch[1])}</li>`);
+            continue;
+          }
+          const olMatch = line.match(/^\s*\d+\.\s+(.+)$/);
+          if (olMatch) {
+            if (inUl) { out.push('</ul>'); inUl = false; }
+            if (!inOl) { out.push('<ol>'); inOl = true; }
+            out.push(`<li>${inlineFmt(olMatch[1])}</li>`);
+            continue;
+          }
+          closeLists();
+          out.push(`<p>${inlineFmt(line)}</p>`);
+        }
+        closeLists();
+        return out.join('');
+      }
+
+      function statusBadgeHtml(status) {
+        const meta = STATUS_META[status] || { label: status || '未知', cls: 'badge-closed', dot: false };
+        return `<span class="badge ${meta.cls}">${meta.dot ? '<span class="badge-dot"></span>' : ''}${escapeHtml(meta.label)}</span>`;
+      }
+
+      function severityBadgeHtml(severity) {
+        const sev = String(severity || 'warning').toLowerCase();
+        const cls = sev === 'critical' ? 'sev-critical' : sev === 'info' ? 'sev-info' : 'sev-warning';
+        return `<span class="badge ${cls}">${escapeHtml(sev)}</span>`;
+      }
+
+      function showToast(message, type = 'info') {
+        const node = document.createElement('div');
+        node.className = `toast ${type}`;
+        node.textContent = message;
+        el.toastContainer.appendChild(node);
+        setTimeout(() => {
+          node.remove();
+        }, 3600);
+      }
+
+      function getOperator() {
+        const val = (el.operatorInput.value || '').trim();
+        return val || DEFAULT_OPERATOR;
+      }
+
+      async function apiFetch(url, options = {}) {
+        const res = await fetch(url, {
+          headers: { 'content-type': 'application/json', ...(options.headers || {}) },
+          ...options
+        });
+        let data = null;
+        try {
+          data = await res.json();
+        } catch {
+          data = null;
+        }
+        if (!res.ok) {
+          const msg = (data && data.error) ? data.error : `HTTP ${res.status}`;
+          throw Object.assign(new Error(msg), { status: res.status });
+        }
+        return data;
+      }
+
+      // --- Data Loading ---
+      async function loadHealth() {
+        try {
+          const data = await apiFetch('/health');
+          state.health = data;
+          el.healthModel.textContent = data.model || 'unknown';
+          el.healthExecutor.textContent = data.executor || 'unknown';
+          if (data.executor !== 'sandbox') {
+            el.sandboxBar.style.display = 'none';
+          } else {
+            el.sandboxBar.style.display = '';
+          }
+        } catch (err) {
+          el.healthModel.textContent = '离线';
+          el.healthExecutor.textContent = '-';
+          showToast(`获取服务状态失败: ${err.message}`, 'error');
+        }
+      }
+
+      async function loadIncidents() {
+        const seq = ++state.listSeq;
+        try {
+          const qs = state.statusFilter ? `?status=${encodeURIComponent(state.statusFilter)}` : '';
+          const data = await apiFetch(`/api/incidents${qs}`);
+          if (seq !== state.listSeq) return;
+          state.incidents = Array.isArray(data.items) ? data.items : [];
+          renderIncidentList();
+
+          // Auto-select first incident if nothing selected yet
+          if (!state.selectedId && state.incidents.length > 0) {
+            selectIncident(state.incidents[0].id);
+          }
+        } catch (err) {
+          if (seq === state.listSeq) showToast(`加载告警列表失败: ${err.message}`, 'error');
+        }
+      }
+
+      async function loadIncidentDetail(id, silent = false) {
+        if (!id) return;
+        const seq = ++state.detailSeq;
+        try {
+          const data = await apiFetch(`/api/incidents/${encodeURIComponent(id)}`);
+          if (seq !== state.detailSeq || state.selectedId !== id) return;
+          state.detail = data;
+          renderDetail();
+        } catch (err) {
+          if (seq !== state.detailSeq || state.selectedId !== id) return;
+          if (!state.detail) {
+            el.detailContent.innerHTML = `<div class="empty-state"><p>加载告警详情失败：${escapeHtml(err.message)}</p></div>`;
+          }
+          if (!silent) showToast(`加载告警详情失败: ${err.message}`, 'error');
+        }
+      }
+
+      function selectIncident(id) {
+        if (!id) return;
+        if (state.selectedId !== id) {
+          saveCurrentDraft();
+          state.selectedId = id;
+          state.detail = null;
+          el.composerBar.innerHTML = '';
+          el.composerBar.style.display = 'none';
+          el.detailContent.innerHTML = '<div class="empty-state"><p>正在加载告警详情...</p></div>';
+          renderIncidentList();
+        }
+        loadIncidentDetail(id);
+      }
+
+      function saveCurrentDraft() {
+        const textarea = document.getElementById('followupTextarea');
+        const incidentId = document.getElementById('followupForm')?.getAttribute('data-incident-id');
+        if (textarea && incidentId) {
+          state.drafts.set(incidentId, textarea.value);
+        }
+      }
+
+      function scheduleRefresh(targetIncidentId) {
+        state.dirtyDetails.add(targetIncidentId);
+        if (state.refreshTimer) return;
+        state.refreshTimer = setTimeout(() => {
+          state.refreshTimer = null;
+          const selectedId = state.selectedId;
+          const refreshDetail = selectedId && (state.dirtyDetails.has(undefined) || state.dirtyDetails.has(selectedId));
+          state.dirtyDetails.clear();
+          loadIncidents();
+          if (refreshDetail) loadIncidentDetail(selectedId, true);
+        }, 120);
+      }
+
+      // --- SSE ---
+      function connectSse() {
+        if (state.eventSource) {
+          state.eventSource.close();
+        }
+        setSseStatus('reconnecting', 'SSE 连接中');
+        const es = new EventSource('/api/events');
+        state.eventSource = es;
+
+        es.onopen = () => {
+          setSseStatus('connected', 'SSE 已连接');
+          scheduleRefresh();
+        };
+
+        es.onerror = () => {
+          if (es.readyState === EventSource.CLOSED) {
+            setSseStatus('disconnected', 'SSE 已断开');
+          } else {
+            setSseStatus('reconnecting', 'SSE 重连中');
+          }
+        };
+
+        const namedEvents = [
+          'incident.created',
+          'incident.updated',
+          'turn.started',
+          'turn.completed',
+          'incident.closed'
+        ];
+
+        for (const evtName of namedEvents) {
+          es.addEventListener(evtName, (event) => {
+            const payload = safeJsonParse(event.data, {});
+            scheduleRefresh(payload?.incidentId);
+          });
+        }
+      }
+
+      function setSseStatus(cls, text) {
+        el.sseDot.className = `sse-dot ${cls}`;
+        el.sseText.textContent = text;
+      }
+
+      // --- Render: Incident List ---
+      function renderIncidentList() {
+        el.incidentCount.textContent = String(state.incidents.length);
+
+        if (state.incidents.length === 0) {
+          el.incidentList.innerHTML = `
+            <div class="empty-state">
+              <p>当前筛选条件下暂无告警任务</p>
+            </div>
+          `;
+          return;
+        }
+
+        el.incidentList.innerHTML = state.incidents.map((inc) => {
+          const selected = inc.id === state.selectedId ? 'selected' : '';
+          const pendingTag = (inc.pending_close === 1 && !['closed', 'closing', 'failed'].includes(inc.status))
+            ? '<span class="badge badge-pending-close">已恢复·待关单</span>'
+            : '';
+          return `
+            <article class="incident-card status-${escapeHtml(inc.status)} ${selected}" data-incident-id="${escapeHtml(inc.id)}">
+              <div class="card-top">
+                <div class="card-host">
+                  <span class="host-name">${escapeHtml(inc.host)}</span>
+                  <span class="host-role">${escapeHtml(inc.host_role || 'unknown')}</span>
+                </div>
+                ${statusBadgeHtml(inc.status)}
+              </div>
+              <div class="card-title" title="${escapeHtml(inc.title)}">${escapeHtml(inc.title)}</div>
+              <div class="card-footer">
+                <span class="card-assignee">
+                  ${inc.assignee ? `接手人: <strong>${escapeHtml(inc.assignee)}</strong>` : '未接手'}
+                  ${pendingTag}
+                </span>
+                <span title="${escapeHtml(formatTime(inc.fired_at))}">${escapeHtml(formatRelativeTime(inc.fired_at))}</span>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      // --- Render: Incident Detail ---
+      function renderDetail() {
+        if (!state.detail || !state.detail.incident) {
+          el.composerBar.style.display = 'none';
+          return;
+        }
+
+        saveCurrentDraft();
+        const { incident, turns = [], events = [] } = state.detail;
+        const rawAssessment = safeJsonParse(incident.latest_assessment_json, null);
+        const assessment = isObject(rawAssessment) ? rawAssessment : null;
+        const rawMetrics = safeJsonParse(incident.metrics_json, null);
+        const metrics = isObject(rawMetrics) ? rawMetrics : {};
+
+        const currentOp = getOperator();
+        const canTakeover = !incident.pending_close && (incident.status === 'diagnosed' || incident.status === 'awaiting_handover');
+        const canTransfer = !incident.pending_close && incident.status === 'taken_over';
+
+        let actionButtonsHtml = '';
+        if (canTakeover) {
+          actionButtonsHtml = `
+            <button type="button" class="btn btn-primary" id="takeoverBtn" ${state.submittingTakeover ? 'disabled' : ''}>
+              ${state.submittingTakeover ? '提交中...' : `确认接手 (${escapeHtml(currentOp)})`}
+            </button>
+          `;
+        } else if (canTransfer) {
+          const isSame = incident.assignee === currentOp;
+          actionButtonsHtml = `
+            <button type="button" class="btn btn-ghost" id="takeoverBtn" ${state.submittingTakeover ? 'disabled' : ''}>
+              ${state.submittingTakeover ? '提交中...' : (isSame ? `当前由你负责 (${escapeHtml(currentOp)})` : `转交给当前值班员 (${escapeHtml(currentOp)})`)}
+            </button>
+          `;
+        } else if (incident.status === 'closed') {
+          actionButtonsHtml = '<span class="badge badge-closed">已归档（只读）</span>';
+        }
+
+        const metricsChips = Object.entries(metrics || {}).map(([k, v]) =>
+          `<span class="meta-chip"><span class="k">${escapeHtml(k)}:</span> ${escapeHtml(typeof v === 'object' ? JSON.stringify(v) : String(v))}</span>`
+        ).join('');
+
+        // Banners
+        const banners = [];
+        if (incident.status === 'awaiting_handover' && incident.handover_reason) {
+          banners.push(`
+            <div class="banner banner-orange">
+              <strong>待接手原因：</strong>
+              <span>${escapeHtml(incident.handover_reason)}</span>
+            </div>
+          `);
+        }
+        if (incident.pending_close === 1 && incident.status !== 'closed') {
+          banners.push(`
+            <div class="banner banner-warning">
+              <strong>平台已确认恢复：</strong>
+              <span>恢复时间 ${escapeHtml(formatTime(incident.resolved_at))}，${incident.status === 'failed'
+                ? '任务执行失败，平台恢复时间已记录。'
+                : '系统将在当前轮次完成后自动输出复盘总结并关单。'}</span>
+            </div>
+          `);
+        } else if (incident.status === 'closed') {
+          banners.push(`
+            <div class="banner banner-success">
+              <strong>告警已恢复并关单：</strong>
+              <span>平台恢复时间 ${escapeHtml(formatTime(incident.resolved_at))}，归档时间 ${escapeHtml(formatTime(incident.closed_at))}，经验已沉淀至历史库。</span>
+            </div>
+          `);
+        }
+        if (incident.error) {
+          banners.push(`
+            <div class="banner banner-danger">
+              <strong>错误信息：</strong>
+              <span>${escapeHtml(incident.error)}</span>
+            </div>
+          `);
+        }
+
+        // Action Header Panel
+        const headerPanelHtml = `
+          <section class="panel">
+            <div class="panel-body">
+              <div class="action-header-top">
+                <div style="min-width: 0; flex: 1;">
+                  <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+                    ${statusBadgeHtml(incident.status)}
+                    ${severityBadgeHtml(incident.severity)}
+                    ${incident.pending_close === 1 && !['closed', 'failed'].includes(incident.status) ? '<span class="badge badge-pending-close">pending_close</span>' : ''}
+                  </div>
+                  <h1 class="incident-heading">${escapeHtml(incident.title)}</h1>
+                  <div class="meta-row">
+                    <span class="meta-chip"><span class="k">主机</span> ${escapeHtml(incident.host)}</span>
+                    <span class="meta-chip"><span class="k">角色</span> ${escapeHtml(incident.host_role)}</span>
+                    <span class="meta-chip"><span class="k">类型</span> ${escapeHtml(incident.alert_type)}</span>
+                    <span class="meta-chip"><span class="k">AlertKey</span> ${escapeHtml(incident.alert_key)}</span>
+                    ${metricsChips}
+                  </div>
+                </div>
+                <div class="action-controls">
+                  ${actionButtonsHtml}
+                </div>
+              </div>
+              <div class="timeline-strip">
+                <span>接手人：<strong>${escapeHtml(incident.assignee || '未接手')}</strong></span>
+                <span>首次触发：<strong>${escapeHtml(formatTime(incident.fired_at))}</strong></span>
+                ${incident.last_fired_at && incident.last_fired_at !== incident.fired_at
+                  ? `<span>最近重复触发：<strong>${escapeHtml(formatTime(incident.last_fired_at))}</strong></span>` : ''}
+                ${incident.resolved_at ? `<span>平台恢复：<strong>${escapeHtml(formatTime(incident.resolved_at))}</strong></span>` : ''}
+                ${incident.closed_at ? `<span>关单时间：<strong>${escapeHtml(formatTime(incident.closed_at))}</strong></span>` : ''}
+              </div>
+              ${banners.join('')}
+            </div>
+          </section>
+        `;
+
+        // Final Summary Panel (when closed)
+        const finalSummaryHtml = incident.final_summary ? `
+          <section class="panel">
+            <div class="panel-header">
+              <div class="panel-title">关单复盘总结</div>
+              <span class="badge badge-closed">归档只读</span>
+            </div>
+            <div class="panel-body">
+              <div class="md-content">${renderMarkdownLite(incident.final_summary)}</div>
+            </div>
+          </section>
+        ` : '';
+
+        // Structured Assessment Card
+        const assessmentHtml = renderAssessmentCard(incident, assessment);
+
+        // Execution Timeline
+        const timelineHtml = renderTurnsPanel(turns, events);
+
+        el.detailContent.innerHTML = headerPanelHtml + finalSummaryHtml + assessmentHtml + timelineHtml;
+        renderComposer(incident);
+      }
+
+      function renderAssessmentCard(incident, assessment) {
+        if (!assessment && !incident.handover_reason) {
+          const msg = incident.status === 'investigating'
+            ? 'Agent 正在采集主机只读证据并生成结构化诊断，请稍候...'
+            : '暂无结构化诊断数据';
+          return `
+            <section class="panel">
+              <div class="panel-header">
+                <div class="panel-title">结构化诊断卡片</div>
+              </div>
+              <div class="panel-body">
+                <div class="empty-inline">${escapeHtml(msg)}</div>
+              </div>
+            </section>
+          `;
+        }
+
+        const a = assessment || {};
+        const currentEvidence = Array.isArray(a.currentEvidence) ? a.currentEvidence : [];
+        const historicalRefs = Array.isArray(a.historicalReferences) ? a.historicalReferences.filter(isObject) : [];
+        const missingEvidence = Array.isArray(a.missingEvidence) ? a.missingEvidence : [];
+        const nextSteps = Array.isArray(a.nextStepsForHuman) ? a.nextStepsForHuman : [];
+        const handoverReason = a.handoverReason || incident.handover_reason || '';
+        const isTransient = Boolean(a.archive && a.archive.wasTransient);
+
+        return `
+          <section class="panel">
+            <div class="panel-header">
+              <div class="panel-title">结构化诊断卡片</div>
+              <div style="display:flex; align-items:center; gap:6px;">
+                ${a.outcome === 'needs_handover' ? '<span class="badge badge-awaiting_handover">需人工接手</span>' : ''}
+                ${a.outcome === 'diagnosed' ? '<span class="badge badge-diagnosed">证据充分</span>' : ''}
+                ${isTransient ? '<span class="badge badge-pending-close">短时自恢复</span>' : ''}
+              </div>
+            </div>
+            <div class="panel-body">
+              <div class="assessment-summary-box">
+                <div class="assessment-summary-top">
+                  <span class="category-tag">${escapeHtml(a.rootCauseCategory || 'unknown')}</span>
+                  <span style="font-size:12px; color:var(--text-muted);">诊断结论${handoverReason ? ' / 待接手原因' : ''}</span>
+                </div>
+                <div class="assessment-summary-text">${escapeHtml(a.rootCauseSummary || handoverReason || '尚无明确结论')}</div>
+                ${handoverReason && handoverReason !== a.rootCauseSummary
+                  ? `<div style="margin-top:6px; font-size:13px; color:#c2410c;"><strong>待接手说明：</strong>${escapeHtml(handoverReason)}</div>` : ''}
+              </div>
+
+              <div class="assessment-grid">
+                <div class="assessment-box">
+                  <h4>本次实测证据 <span>${currentEvidence.length}</span></h4>
+                  ${currentEvidence.length
+                    ? `<ul class="assessment-list">${currentEvidence.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul>`
+                    : '<div class="empty-inline">暂无本次现场实测证据</div>'}
+                </div>
+
+                <div class="assessment-box">
+                  <h4>历史参考案例 <span>${historicalRefs.length}</span></h4>
+                  ${historicalRefs.length
+                    ? historicalRefs.map(ref => `
+                      <div class="ref-item">
+                        <div class="ref-header">
+                          <span class="host-name">${escapeHtml(ref.host || '-')}</span>
+                          ${ref.incidentId
+                            ? `<button type="button" class="ref-link" data-jump-incident="${escapeHtml(ref.incidentId)}">${escapeHtml(ref.incidentId)}</button>`
+                            : ''}
+                        </div>
+                        <div>${escapeHtml(ref.relevance || '')}</div>
+                      </div>
+                    `).join('')
+                    : '<div class="empty-inline">未引用历史故障案例</div>'}
+                </div>
+
+                <div class="assessment-box ${missingEvidence.length ? 'box-missing' : ''}">
+                  <h4>缺失证据 / 受限项 <span>${missingEvidence.length}</span></h4>
+                  ${missingEvidence.length
+                    ? `<ul class="assessment-list">${missingEvidence.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul>`
+                    : '<div class="empty-inline">无缺失证据</div>'}
+                </div>
+
+                <div class="assessment-box">
+                  <h4>建议人工步骤 <span>${nextSteps.length}</span></h4>
+                  ${nextSteps.length
+                    ? `<ol class="assessment-list">${nextSteps.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ol>`
+                    : '<div class="empty-inline">暂无待执行人工步骤</div>'}
+                </div>
+              </div>
+            </div>
+          </section>
+        `;
+      }
+
+      function renderTurnsPanel(turns, events) {
+        const turnsHtml = turns.length === 0
+          ? '<div class="empty-inline">暂无执行轮次</div>'
+          : turns.map(turn => {
+            const kindMeta = TURN_KIND_META[turn.kind] || { label: turn.kind, cls: 'kind-initial' };
+            const tStatus = TURN_STATUS_META[turn.status] || { label: turn.status, cls: 'badge-closed' };
+            const trace = safeJsonParse(turn.tool_trace_json, []);
+            const traceArr = Array.isArray(trace) ? trace.filter(isObject) : [];
+            const errCount = traceArr.filter(t => t.isError).length;
+
+            const promptKey = `prompt:${turn.id}`;
+            const traceKey = `trace:${turn.id}`;
+            const promptOpen = state.openDetails.has(promptKey) ? 'open' : '';
+            const traceOpen = state.openDetails.has(traceKey) ? 'open' : '';
+
+            // For followup turns, display prompt directly; for system prompts, keep collapsible to reduce noise
+            const promptHtml = turn.kind === 'followup'
+              ? `<div class="turn-prompt-box followup-prompt"><strong>${escapeHtml(turn.actor)} 追问：</strong>\n${escapeHtml(turn.prompt)}</div>`
+              : `
+                <details class="collapsible" data-detail-key="${escapeHtml(promptKey)}" ${promptOpen}>
+                  <summary>查看系统下发的轮次提示词</summary>
+                  <div class="collapsible-content">
+                    <div class="turn-prompt-box">${escapeHtml(turn.prompt)}</div>
+                  </div>
+                </details>
+              `;
+
+            const traceHtml = traceArr.length > 0 ? `
+              <details class="collapsible" data-detail-key="${escapeHtml(traceKey)}" ${traceOpen}>
+                <summary>
+                  <span>工具调用记录 (${traceArr.length})${errCount ? ` · <span style="color:var(--danger)">${errCount} 错误</span>` : ''}</span>
+                  <span style="font-family:var(--font-mono); font-size:11.5px; color:var(--text-muted);">
+                    ${escapeHtml(traceArr.map(t => t.toolName).join(', '))}
+                  </span>
+                </summary>
+                <div class="collapsible-content">
+                  ${traceArr.map(item => {
+                    const argsText = typeof item.arguments === 'string'
+                      ? item.arguments : JSON.stringify(item.arguments ?? {}, null, 2);
+                    const resultText = typeof item.result === 'string'
+                      ? item.result : JSON.stringify(item.result ?? null, null, 2);
+                    return `
+                      <div class="tool-item ${item.isError ? 'is-error' : ''}">
+                        <div class="tool-item-head">
+                          <span><strong>${escapeHtml(item.toolName || 'tool')}</strong> <span style="color:var(--text-muted)">(${escapeHtml(item.toolCallId || '')})</span></span>
+                          <span>${item.isError ? 'ERROR' : 'OK'}</span>
+                        </div>
+                        <div class="tool-item-body">
+                          <div>
+                            <div class="tool-block-label">Arguments</div>
+                            <pre class="code-block">${escapeHtml(argsText)}</pre>
+                          </div>
+                          <div>
+                            <div class="tool-block-label">Result</div>
+                            <pre class="code-block">${escapeHtml(resultText)}</pre>
+                          </div>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </details>
+            ` : '';
+
+            const responseHtml = turn.response_text
+              ? `<div class="md-content">${renderMarkdownLite(turn.response_text)}</div>`
+              : (turn.status === 'running'
+                ? '<div class="empty-inline">模型正在执行本轮排查与推理...</div>'
+                : (turn.status === 'queued'
+                  ? '<div class="empty-inline">排队等待上一轮完成...</div>'
+                  : (turn.status === 'cancelled'
+                    ? '<div class="empty-inline">本轮排队追问已自动取消。</div>'
+                    : '')));
+
+            const errHtml = turn.error
+              ? `<div class="banner banner-danger" style="margin-top:0;"><strong>轮次错误：</strong><span>${escapeHtml(turn.error)}</span></div>`
+              : '';
+
+            return `
+              <div class="turn-card">
+                <div class="turn-header">
+                  <div class="turn-header-left">
+                    <span class="turn-seq">#${escapeHtml(turn.seq)}</span>
+                    <span class="turn-kind ${kindMeta.cls}">${escapeHtml(kindMeta.label)}</span>
+                    <span class="badge ${tStatus.cls}">${tStatus.dot ? '<span class="badge-dot"></span>' : ''}${escapeHtml(tStatus.label)}</span>
+                    <span style="color:var(--text-muted);">发起人: ${escapeHtml(turn.actor)}</span>
+                  </div>
+                  <div style="color:var(--text-muted); font-size:11.5px; font-family:var(--font-mono);">
+                    ${escapeHtml(formatTime(turn.started_at || turn.created_at))}${turn.finished_at ? ` → ${escapeHtml(formatTime(turn.finished_at))}` : ''}
+                  </div>
+                </div>
+                <div class="turn-body">
+                  ${promptHtml}
+                  ${traceHtml}
+                  ${responseHtml}
+                  ${errHtml}
+                </div>
+              </div>
+            `;
+          }).join('');
+
+        const eventsKey = `events:${state.selectedId}`;
+        const eventsOpen = state.openDetails.has(eventsKey) ? 'open' : '';
+        const eventsHtml = events.length > 0 ? `
+          <details class="collapsible" style="margin-top: 12px;" data-detail-key="${escapeHtml(eventsKey)}" ${eventsOpen}>
+            <summary>告警事件审计记录 (${events.length})</summary>
+            <div class="collapsible-content" style="padding:0; overflow-x:auto;">
+              <table class="events-table">
+                <thead>
+                  <tr>
+                    <th>接收时间</th>
+                    <th>来源</th>
+                    <th>事件类型</th>
+                    <th>处理结果</th>
+                    <th>AlertKey</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${events.map(ev => `
+                    <tr>
+                      <td style="font-family:var(--font-mono);">${escapeHtml(formatTime(ev.received_at))}</td>
+                      <td>${escapeHtml(ev.source)}</td>
+                      <td>${escapeHtml(ev.event_type)}</td>
+                      <td style="font-family:var(--font-mono);">${escapeHtml(ev.disposition)}</td>
+                      <td style="font-family:var(--font-mono);">${escapeHtml(ev.alert_key)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </details>
+        ` : '';
+
+        return `
+          <section class="panel">
+            <div class="panel-header">
+              <div class="panel-title">执行时间线与多轮追问</div>
+              <span class="count-chip">${turns.length} 轮</span>
+            </div>
+            <div class="panel-body">
+              <div class="turn-list">${turnsHtml}</div>
+              ${eventsHtml}
+            </div>
+          </section>
+        `;
+      }
+
+      function renderComposer(incident) {
+        el.composerBar.style.display = 'block';
+
+        if (incident.status === 'taken_over' && incident.pending_close === 0) {
+          const op = getOperator();
+          const existingForm = document.getElementById('followupForm');
+          if (existingForm && existingForm.getAttribute('data-incident-id') === incident.id) {
+            const hintOp = document.getElementById('composerOperatorName');
+            if (hintOp) hintOp.textContent = op;
+            const sendBtn = document.getElementById('sendFollowupBtn');
+            if (sendBtn) {
+              sendBtn.disabled = state.submittingFollowup;
+              sendBtn.textContent = state.submittingFollowup ? '发送中...' : '发送追问';
+            }
+            return;
+          }
+
+          const draft = state.drafts.get(incident.id) || '';
+          el.composerBar.innerHTML = `
+            <form class="composer-form" id="followupForm" data-incident-id="${escapeHtml(incident.id)}">
+              <div class="composer-input-wrap">
+                <div class="composer-hint">
+                  <span>以 <strong id="composerOperatorName">${escapeHtml(op)}</strong> 身份向 Agent 发起追问或要求只读补查（共享同一会话上下文）</span>
+                  <span>Ctrl + Enter 发送</span>
+                </div>
+                <textarea id="followupTextarea" class="composer-textarea" rows="2" placeholder="例如：请再检查一下 app-gateway 最近 30 行日志，确认 logrotate 报错原因...">${escapeHtml(draft)}</textarea>
+              </div>
+              <button type="submit" class="btn btn-primary" id="sendFollowupBtn" ${state.submittingFollowup ? 'disabled' : ''}>
+                ${state.submittingFollowup ? '发送中...' : '发送追问'}
+              </button>
+            </form>
+          `;
+          return;
+        }
+
+        let noticeText = '';
+        let cls = 'composer-notice';
+        if (incident.status === 'closed') {
+          noticeText = '告警已恢复并关单（只读）';
+          cls += ' readonly';
+        } else if (incident.status === 'failed') {
+          noticeText = '该告警任务已处于失败状态（只读）';
+          cls += ' readonly';
+        } else if (incident.status === 'closing' || incident.pending_close === 1) {
+          noticeText = '告警平台已确认恢复，正在完成当前轮并自动总结关单，暂不可发起新追问';
+        } else if (incident.status === 'investigating') {
+          noticeText = 'Agent 正在自动初查中，初查完成后可点击「确认接手」再发起追问';
+        } else if (incident.status === 'diagnosed' || incident.status === 'awaiting_handover') {
+          noticeText = '请先点击上方「确认接手」按钮，接手后即可向 Agent 多轮追问或要求补查';
+        } else {
+          noticeText = '当前状态不可追问';
+        }
+
+        el.composerBar.innerHTML = `<div class="${cls}"><span>${escapeHtml(noticeText)}</span></div>`;
+      }
+
+      // --- Actions ---
+      async function handleTakeover() {
+        const incident = state.detail?.incident;
+        if (!incident || incident.id !== state.selectedId || state.submittingTakeover || incident.pending_close ||
+          !['diagnosed', 'awaiting_handover', 'taken_over'].includes(incident.status)) return;
+        const id = incident.id;
+        const operator = getOperator();
+        state.submittingTakeover = true;
+        renderDetail();
+        try {
+          await apiFetch(`/api/incidents/${encodeURIComponent(id)}/takeover`, {
+            method: 'POST',
+            body: JSON.stringify({ operator })
+          });
+          showToast(`已由 ${operator} 接手 ${incident.title}`, 'success');
+          await Promise.all([loadIncidents(), state.selectedId === id && loadIncidentDetail(id, true)]);
+        } catch (err) {
+          showToast(`接手失败: ${err.message}`, 'error');
+          if (err.status === 409 && state.selectedId === id) await loadIncidentDetail(id, true);
+        } finally {
+          state.submittingTakeover = false;
+          renderDetail();
+        }
+      }
+
+      async function handleFollowupSubmit(evt) {
+        evt.preventDefault();
+        const incident = state.detail?.incident;
+        if (!incident || incident.id !== state.selectedId || state.submittingFollowup ||
+          incident.status !== 'taken_over' || incident.pending_close) return;
+        const id = incident.id;
+        const textarea = document.getElementById('followupTextarea');
+        const draft = textarea?.value ?? '';
+        const message = draft.trim();
+        if (!message) {
+          showToast('请输入追问内容', 'warning');
+          return;
+        }
+        const operator = getOperator();
+        state.submittingFollowup = true;
+        renderDetail();
+        try {
+          await apiFetch(`/api/incidents/${encodeURIComponent(id)}/followups`, {
+            method: 'POST',
+            body: JSON.stringify({ operator, message })
+          });
+          saveCurrentDraft();
+          if (state.drafts.get(id) === draft) {
+            state.drafts.set(id, '');
+            const form = document.getElementById('followupForm');
+            if (form?.getAttribute('data-incident-id') === id) document.getElementById('followupTextarea').value = '';
+          }
+          showToast('追问已提交', 'success');
+          if (state.selectedId === id) await loadIncidentDetail(id, true);
+        } catch (err) {
+          showToast(`提交追问失败: ${err.message}`, 'error');
+          if (err.status === 409 && state.selectedId === id) await loadIncidentDetail(id, true);
+        } finally {
+          state.submittingFollowup = false;
+          renderDetail();
+        }
+      }
+
+      async function handleSandboxTrigger(action) {
+        if (state.triggeringSandbox) return;
+        const host = el.scenarioHost.value;
+        state.triggeringSandbox = true;
+        setSandboxButtonsDisabled(true);
+        try {
+          const data = await apiFetch(`/api/sandbox/scenarios/${encodeURIComponent(host)}/trigger`, {
+            method: 'POST',
+            body: JSON.stringify({ action })
+          });
+          const actionNames = { fire: '触发告警', mutate_recover: '模拟主机自恢复', resolve: '发送恢复事件' };
+          if (data?.ignored) showToast(`[${host}] 未找到对应告警，恢复事件已忽略`, 'warning');
+          else showToast(`[${host}] ${actionNames[action] || action} 成功`, 'success');
+          await loadIncidents();
+          if (data && data.incidentId) {
+            selectIncident(data.incidentId);
+          } else if (state.selectedId) {
+            loadIncidentDetail(state.selectedId, true);
+          }
+        } catch (err) {
+          showToast(`演练触发失败: ${err.message}`, 'error');
+        } finally {
+          state.triggeringSandbox = false;
+          setSandboxButtonsDisabled(false);
+        }
+      }
+
+      function setSandboxButtonsDisabled(disabled) {
+        el.sandboxBar.querySelectorAll('button[data-sandbox-action]').forEach(btn => {
+          btn.disabled = disabled;
+        });
+      }
+
+      // --- Knowledge Base Drawer ---
+      function openKnowledgeDrawer() {
+        el.knowledgeDrawer.classList.add('open');
+        el.knowledgeDrawer.setAttribute('aria-hidden', 'false');
+        loadKnowledge();
+      }
+
+      function closeKnowledgeDrawer() {
+        el.knowledgeDrawer.classList.remove('open');
+        el.knowledgeDrawer.setAttribute('aria-hidden', 'true');
+      }
+
+      async function loadKnowledge() {
+        const seq = ++state.knowledgeSeq;
+        const params = new URLSearchParams();
+        const q = el.kbQuery.value.trim();
+        const alertType = el.kbAlertType.value.trim();
+        const hostRole = el.kbHostRole.value.trim();
+        if (q) params.set('q', q);
+        if (alertType) params.set('alertType', alertType);
+        if (hostRole) params.set('hostRole', hostRole);
+        params.set('limit', '30');
+
+        el.knowledgeList.innerHTML = '<div class="empty-state"><p>正在检索历史故障经验...</p></div>';
+        try {
+          const data = await apiFetch(`/api/knowledge?${params.toString()}`);
+          if (seq !== state.knowledgeSeq) return;
+          const items = Array.isArray(data.items) ? data.items : [];
+          renderKnowledgeList(items);
+        } catch (err) {
+          if (seq === state.knowledgeSeq) {
+            el.knowledgeList.innerHTML = `<div class="empty-state"><p>检索失败：${escapeHtml(err.message)}</p></div>`;
+          }
+        }
+      }
+
+      function renderKnowledgeList(items) {
+        if (items.length === 0) {
+          el.knowledgeList.innerHTML = `
+            <div class="empty-state">
+              <h3>暂无匹配的历史经验</h3>
+              <p>告警恢复并完成关单总结后，故障经验会自动沉淀到此处。</p>
+            </div>
+          `;
+          return;
+        }
+
+        el.knowledgeList.innerHTML = items.map(rec => {
+          const tags = String(rec.tags || '').split(/\s+/).filter(Boolean);
+          return `
+            <article class="kb-card">
+              <div class="kb-head">
+                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                  <span class="host-name">${escapeHtml(rec.host)}</span>
+                  <span class="host-role">${escapeHtml(rec.host_role)}</span>
+                  <span class="category-tag">${escapeHtml(rec.root_cause_category)}</span>
+                  <span class="meta-chip" style="font-size:11px;">${escapeHtml(rec.alert_type)}</span>
+                  ${rec.was_transient === 1 ? '<span class="badge badge-pending-close">短时自恢复</span>' : ''}
+                </div>
+                <button type="button" class="ref-link" data-jump-incident="${escapeHtml(rec.incident_id)}">查看原告警</button>
+              </div>
+              <div style="font-weight:600; font-size:14px; color:var(--text);">${escapeHtml(rec.root_cause_summary)}</div>
+              ${rec.evidence_highlights ? `
+                <div class="kb-section">
+                  <div class="kb-section-label">关键证据</div>
+                  <div class="kb-pre">${escapeHtml(rec.evidence_highlights)}</div>
+                </div>
+              ` : ''}
+              ${rec.resolution_notes ? `
+                <div class="kb-section">
+                  <div class="kb-section-label">排查与处置要点</div>
+                  <div class="kb-pre">${escapeHtml(rec.resolution_notes)}</div>
+                </div>
+              ` : ''}
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-top:8px;">
+                <div class="kb-tags">
+                  ${tags.map(t => `<span class="kb-tag">#${escapeHtml(t)}</span>`).join('')}
+                </div>
+                <span style="font-size:11.5px; color:var(--text-muted); font-family:var(--font-mono);">${escapeHtml(formatTime(rec.closed_at))}</span>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      // --- Event Bindings ---
+      function bindEvents() {
+        // Operator persistence
+        const savedOp = localStorage.getItem(OPERATOR_STORAGE_KEY);
+        state.operator = (savedOp && savedOp.trim()) ? savedOp.trim() : DEFAULT_OPERATOR;
+        el.operatorInput.value = state.operator;
+        el.operatorInput.addEventListener('input', () => {
+          const val = el.operatorInput.value.trim();
+          state.operator = val || DEFAULT_OPERATOR;
+          localStorage.setItem(OPERATOR_STORAGE_KEY, state.operator);
+          if (state.detail) renderDetail();
+        });
+
+        // Sandbox buttons
+        el.sandboxBar.addEventListener('click', (evt) => {
+          const btn = evt.target.closest('button[data-sandbox-action]');
+          if (!btn) return;
+          handleSandboxTrigger(btn.getAttribute('data-sandbox-action'));
+        });
+
+        // Status filter pills
+        el.statusFilterBar.addEventListener('click', (evt) => {
+          const pill = evt.target.closest('button[data-status]');
+          if (!pill) return;
+          state.statusFilter = pill.getAttribute('data-status') || '';
+          el.statusFilterBar.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
+          pill.classList.add('active');
+          loadIncidents();
+        });
+
+        // Manual refresh
+        el.refreshListBtn.addEventListener('click', () => {
+          loadIncidents();
+          if (state.selectedId) loadIncidentDetail(state.selectedId, true);
+        });
+
+        // Incident list selection
+        el.incidentList.addEventListener('click', (evt) => {
+          const card = evt.target.closest('.incident-card[data-incident-id]');
+          if (!card) return;
+          selectIncident(card.getAttribute('data-incident-id'));
+        });
+
+        // Detail pane delegated events (takeover, jump incident, preserve <details> state)
+        el.detailContent.addEventListener('click', (evt) => {
+          if (evt.target.closest('#takeoverBtn')) {
+            handleTakeover();
+            return;
+          }
+          const jumpBtn = evt.target.closest('[data-jump-incident]');
+          if (jumpBtn) {
+            selectIncident(jumpBtn.getAttribute('data-jump-incident'));
+          }
+        });
+
+        el.detailContent.addEventListener('toggle', (evt) => {
+          const det = evt.target;
+          if (det && det.tagName === 'DETAILS') {
+            const key = det.getAttribute('data-detail-key');
+            if (key) {
+              if (det.open) state.openDetails.add(key);
+              else state.openDetails.delete(key);
+            }
+          }
+        }, true);
+
+        // Composer form & Ctrl+Enter
+        el.composerBar.addEventListener('submit', (evt) => {
+          if (evt.target && evt.target.id === 'followupForm') {
+            handleFollowupSubmit(evt);
+          }
+        });
+
+        el.composerBar.addEventListener('keydown', (evt) => {
+          if (evt.target && evt.target.id === 'followupTextarea' && evt.key === 'Enter' && (evt.ctrlKey || evt.metaKey)) {
+            evt.preventDefault();
+            const form = document.getElementById('followupForm');
+            if (form) form.requestSubmit();
+          }
+        });
+
+        // Knowledge drawer
+        el.openKnowledgeBtn.addEventListener('click', openKnowledgeDrawer);
+        el.closeKnowledgeBtn.addEventListener('click', closeKnowledgeDrawer);
+        el.knowledgeDrawer.addEventListener('click', (evt) => {
+          if (evt.target === el.knowledgeDrawer) closeKnowledgeDrawer();
+          const jumpBtn = evt.target.closest('[data-jump-incident]');
+          if (jumpBtn) {
+            const id = jumpBtn.getAttribute('data-jump-incident');
+            closeKnowledgeDrawer();
+            selectIncident(id);
+          }
+        });
+
+        el.knowledgeSearchForm.addEventListener('submit', (evt) => {
+          evt.preventDefault();
+          loadKnowledge();
+        });
+
+        el.kbResetBtn.addEventListener('click', () => {
+          el.kbQuery.value = '';
+          el.kbAlertType.value = '';
+          el.kbHostRole.value = '';
+          loadKnowledge();
+        });
+
+        document.addEventListener('keydown', (evt) => {
+          if (evt.key === 'Escape' && el.knowledgeDrawer.classList.contains('open')) {
+            closeKnowledgeDrawer();
+          }
+        });
+      }
+
+      // --- Init ---
+      bindEvents();
+      loadHealth();
+      loadIncidents();
+      connectSse();
+    })();
+  </script>
+</body>
+</html>
